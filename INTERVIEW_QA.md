@@ -13,7 +13,7 @@ A hands-on guide to designing, securing, scaling, and troubleshooting production
 
 ## 20 Scenario-Based Advanced Interview Questions & Answers
 
-### Part 1: Core Architecture, Zero Trust, Caching & Scaling (Q1–Q8)
+### Part 1: Core Architecture, Zero Trust, Caching & Scaling
 
 #### 1. Your database is in a Private Subnet, but its Security Group allows `0.0.0.0/0` on port `5432`. Is it publicly exposed?
 * **Short Answer:** **No**, it is not publicly exposed—but it **fails Zero Trust** and is a critical lateral-movement risk.
@@ -55,7 +55,7 @@ A hands-on guide to designing, securing, scaling, and troubleshooting production
 
 ---
 
-### Part 2: Networking & Firewall Troubleshooting (Q9–Q12)
+### Part 2: Networking & Firewall Troubleshooting
 
 #### 9. You allowed port `5432` in the DB Security Group, yet your App Tier still gets connection timeouts. What else inside the VPC could be blocking it?
 * **Short Answer:** **Network ACLs (NACLs)**, missing **return ephemeral ports**, or a **wrong Route Table entry**.
@@ -74,7 +74,7 @@ A hands-on guide to designing, securing, scaling, and troubleshooting production
 
 ---
 
-### Part 3: High Availability & Multi-AZ Resilience (Q13–Q15)
+### Part 3: High Availability & Multi-AZ Resilience 
 
 #### 13. One Availability Zone (AZ-a) goes completely down. What happens to your 4-Tier architecture, and where could traffic still fail?
 * **Short Answer:** Public ALB, Internal ALB, Web/App ASGs, and Multi-AZ RDS fail over to **AZ-b**—unless you have single-AZ bottlenecks (single NAT Gateway, single Redis node, or insufficient standby capacity in AZ-b).
@@ -88,7 +88,7 @@ A hands-on guide to designing, securing, scaling, and troubleshooting production
 
 ---
 
-### Part 4: Security, Secrets & Observability (Q16–Q20)
+### Part 4: Security, Secrets & Observability 
 
 #### 16. Where should your App Tier store database passwords and Redis auth tokens—and how do you rotate them without downtime?
 * **Short Answer:** **AWS Secrets Manager** (or Parameter Store SecureString) + **IAM Roles** attached to EC2/EKS pods—never hardcoded in `.env` or Git. RDS Proxy integrates directly with Secrets Manager for seamless rotation.
