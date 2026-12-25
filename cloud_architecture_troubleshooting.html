@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Architecture, Zero Trust &amp; Scaling Deck</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Base typography & smooth dark theme */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+    }
+
+    /* Hide inactive slides cleanly */
+    .slide-panel {
+      display: none;
+    }
+    .slide-panel.active {
+      display: block;
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Animated directional flow connectors */
+    .flow-line {
+      height: 6px;
+      min-width: 34px;
+      border-radius: 9999px;
+      position: relative;
+      flex-shrink: 0;
+      transition: all 0.25s ease;
+    }
+    .flow-allow {
+      background-image: repeating-linear-gradient(
+        90deg,
+        #22c55e 0px,
+        #22c55e 10px,
+        #86efac 10px,
+        #86efac 16px,
+        transparent 16px,
+        transparent 22px
+      );
+      background-size: 22px 6px;
+      animation: flowMove 0.6s linear infinite;
+    }
+    .flow-open {
+      background-image: repeating-linear-gradient(
+        90deg,
+        #f59e0b 0px,
+        #f59e0b 10px,
+        #fde68a 10px,
+        #fde68a 16px,
+        transparent 16px,
+        transparent 22px
+      );
+      background-size: 22px 6px;
+      animation: flowMove 0.45s linear infinite;
+    }
+    .flow-peak {
+      background-image: repeating-linear-gradient(
+        90deg,
+        #38bdf8 0px,
+        #38bdf8 10px,
+        #f59e0b 10px,
+        #f59e0b 16px,
+        transparent 16px,
+        transparent 22px
+      );
+      background-size: 22px 6px;
+      animation: flowMove 0.3s linear infinite;
+    }
+    .flow-block {
+      height: 4px;
+      background-image: repeating-linear-gradient(
+        90deg,
+        #ef4444 0px,
+        #ef4444 6px,
+        transparent 6px,
+        transparent 12px
+      );
+      background-size: 12px 4px;
+    }
+    @keyframes flowMove {
+      from { background-position: 0 0; }
+      to { background-position: 22px 0; }
+    }
+
+    /* Subtle custom scrollbar for horizontal flow diagrams on mobile */
+    .flow-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .flow-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 9999px;
+    }
+    .flow-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+
+    /* Arrowhead indicator via pseudo-element */
+    .flow-line::after {
+      content: '';
+      position: absolute;
+      right: -2px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+      border-left: 7px solid currentColor;
+    }
+    .flow-allow { color: #22c55e; }
+    .flow-open { color: #f59e0b; }
+    .flow-peak { color: #38bdf8; }
+    .flow-block { color: #ef4444; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header & Navigation Bar -->
+  <header class="w-full bg-slate-900/95 border-b border-slate-800 sticky top-0 z-20 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+            Cloud Architecture, Zero Trust &amp; Scaling Deck
+          </h1>
+          <p class="text-xs text-slate-400">
+            Interactive Multi-AZ Simulators &bull; Security Group Chaining &bull; CloudWatch + SNS Auto Scaling
+          </p>
+        </div>
+
+        <!-- Slide Tab Buttons -->
+        <nav class="flex flex-wrap gap-1.5" id="tabNav" aria-label="Slide navigation">
+          <button onclick="goToSlide(0)" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-sky-500 bg-sky-500 text-slate-950">
+            1. 3-Tier Zero Trust
+          </button>
+          <button onclick="goToSlide(1)" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
+            2. 4-Tier Zero Trust
+          </button>
+          <button onclick="goToSlide(2)" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
+            3. Redis vs RDS Proxy
+          </button>
+          <button onclick="goToSlide(3)" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
+            4. 3-Tier Scaling + SNS
+          </button>
+          <button onclick="goToSlide(4)" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
+            5. 4-Tier Scaling + SNS
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Presentation Stage -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ============================================================
+         SLIDE 1: 3-TIER MULTI-AZ ZERO TRUST SIMULATOR
+         ============================================================ -->
+    <section class="slide-panel active bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl" id="slide-0">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2.5 py-0.5 rounded-full mb-1.5">
+            Slide 1 of 5
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold text-white">
+            3-Tier Multi-AZ Architecture &amp; Zero Trust Security Group Simulator
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Toggle any Security Group or subnet setting below to watch live packet flow and Zero Trust policy verdicts update in real time.
+          </p>
+        </div>
+      </div>
+
+      <!-- Controls Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 bg-slate-950/70 border border-slate-800 rounded-xl p-4 mb-6">
+        <div>
+          <label for="s1_alb" class="block text-[11px] font-semibold text-slate-400 mb-1">Public ALB SG (443)</label>
+          <select id="s1_alb" onchange="updateSlide1()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="allow">Allow 443 (0.0.0.0/0)</option>
+            <option value="block">Block All</option>
+          </select>
+        </div>
+        <div>
+          <label for="s1_app" class="block text-[11px] font-semibold text-slate-400 mb-1">App Tier SG (8080)</label>
+          <select id="s1_app" onchange="updateSlide1()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="allow">Allow from Public ALB SG</option>
+            <option value="open">Allow 0.0.0.0/0 (Private)</option>
+            <option value="block">Block All</option>
+          </select>
+        </div>
+        <div>
+          <label for="s1_redis" class="block text-[11px] font-semibold text-slate-400 mb-1">Redis Cache SG (6379)</label>
+          <select id="s1_redis" onchange="updateSlide1()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="allow">Allow from App SG</option>
+            <option value="open">Allow 0.0.0.0/0 (Private)</option>
+            <option value="block">Block All</option>
+          </select>
+        </div>
+        <div>
+          <label for="s1_proxy" class="block text-[11px] font-semibold text-slate-400 mb-1">RDS Proxy</label>
+          <select id="s1_proxy" onchange="updateSlide1()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="on">Enabled (Pool Conns)</option>
+            <option value="off">Bypassed (Direct to DB)</option>
+          </select>
+        </div>
+        <div>
+          <label for="s1_db" class="block text-[11px] font-semibold text-slate-400 mb-1">Database SG (5432)</label>
+          <select id="s1_db" onchange="updateSlide1()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="allow">Allow from Proxy/App SG</option>
+            <option value="open">Allow 0.0.0.0/0</option>
+            <option value="block">Block All</option>
+          </select>
+        </div>
+        <div>
+          <label for="s1_sub" class="block text-[11px] font-semibold text-slate-400 mb-1">DB Subnet Placement</label>
+          <select id="s1_sub" onchange="updateSlide1()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="priv">Private Subnet</option>
+            <option value="pub">Public Subnet (Risk!)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Flow Diagram -->
+      <div class="flow-scroll overflow-x-auto bg-slate-950 border border-slate-800 rounded-xl p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 min-w-[920px]">
+          <!-- Node: User -->
+          <div class="w-32 shrink-0 bg-slate-800/90 border-2 border-amber-500/70 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-amber-400 mb-1">Internet</div>
+            <div class="text-sm font-bold text-white">User / Route 53</div>
+            <div class="text-[10px] text-slate-400 mt-1">HTTPS DNS</div>
+          </div>
+
+          <div id="s1_f1" class="flow-line flow-allow flex-1"></div>
+
+          <!-- Node: Public ALB -->
+          <div class="w-36 shrink-0 bg-slate-800/90 border-2 border-amber-500/70 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-amber-400 mb-1">Public Subnet</div>
+            <div class="text-sm font-bold text-white">Public ALB</div>
+            <div class="text-[10px] text-slate-300 mt-1 font-mono">alb-pub-sg : 443</div>
+          </div>
+
+          <div id="s1_f2" class="flow-line flow-allow flex-1"></div>
+
+          <!-- Node: App Tier ASG -->
+          <div class="w-40 shrink-0 bg-slate-800/90 border-2 border-slate-600 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-sky-400 mb-1">Private Subnet</div>
+            <div class="text-sm font-bold text-white">App Tier ASG</div>
+            <div class="text-[10px] text-slate-300 mt-0.5">AZ-a &amp; AZ-b</div>
+            <div class="text-[10px] text-emerald-400 mt-0.5 font-medium">Node.js / Python / Java</div>
+            <div class="text-[10px] text-slate-400 mt-0.5 font-mono">app-sg : 8080</div>
+          </div>
+
+          <div id="s1_f3" class="flow-line flow-allow flex-1"></div>
+
+          <!-- Node: Redis Cache -->
+          <div class="w-36 shrink-0 bg-slate-800/90 border-2 border-slate-600 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-sky-400 mb-1">Private Subnet</div>
+            <div class="text-sm font-bold text-white">Redis Cache</div>
+            <div class="text-[10px] text-rose-300 mt-0.5">ElastiCache</div>
+            <div class="text-[10px] text-slate-400 mt-0.5 font-mono">redis-sg : 6379</div>
+          </div>
+
+          <div id="s1_f4" class="flow-line flow-allow flex-1"></div>
+
+          <!-- Node: RDS Proxy -->
+          <div id="s1_proxy_node" class="w-32 shrink-0 bg-slate-800/90 border-2 border-indigo-500/70 rounded-xl p-3 text-center transition-opacity">
+            <div class="text-[10px] font-bold uppercase text-indigo-400 mb-1">Private Subnet</div>
+            <div class="text-sm font-bold text-white">RDS Proxy</div>
+            <div id="s1_proxy_sub" class="text-[10px] text-emerald-400 mt-0.5">Pool Active</div>
+            <div class="text-[10px] text-slate-400 mt-0.5 font-mono">proxy-sg : 5432</div>
+          </div>
+
+          <div id="s1_f5" class="flow-line flow-allow flex-1"></div>
+
+          <!-- Node: Multi-AZ DB -->
+          <div id="s1_db_node" class="w-40 shrink-0 bg-slate-800/90 border-2 border-slate-600 rounded-xl p-3 text-center">
+            <div id="s1_db_badge" class="text-[10px] font-bold uppercase text-sky-400 mb-1">Private Subnet</div>
+            <div class="text-sm font-bold text-white">Multi-AZ DB</div>
+            <div class="text-[10px] text-slate-300 mt-0.5">Primary AZ-a / Replica AZ-b</div>
+            <div class="text-[10px] text-slate-400 mt-0.5 font-mono">db-sg : 5432</div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap gap-4 mt-5 pt-4 border-t border-slate-800 text-[11px] text-slate-400">
+          <div class="flex items-center gap-2"><span class="w-6 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Zero Trust Allowed</div>
+          <div class="flex items-center gap-2"><span class="w-6 h-1.5 rounded-full bg-amber-500 inline-block"></span> Not Zero Trust (0.0.0.0/0 in Private Subnet)</div>
+          <div class="flex items-center gap-2"><span class="w-6 h-1 border-t-2 border-dashed border-red-500 inline-block"></span> Blocked by Security Group</div>
+        </div>
+      </div>
+
+      <!-- Security Verdict Banner -->
+      <div id="s1_verdict" class="mt-5 p-4 rounded-xl border text-sm font-semibold flex items-center gap-3 bg-emerald-500/10 border-emerald-500/40 text-emerald-300">
+        <span>&#9989;</span>
+        <span>Zero Trust Enforced &mdash; Least-privilege Security Group chaining is active across every tier.</span>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 2: 4-TIER MULTI-AZ FULL 7-SG SIMULATOR
+         ============================================================ -->
+    <section class="slide-panel bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl" id="slide-1">
+      <div class="mb-5">
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2.5 py-0.5 rounded-full mb-1.5">
+          Slide 2 of 5
+        </span>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">
+          4-Tier Multi-AZ Architecture &amp; Full 7-SG Zero Trust Simulator
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+          Dedicated Web Tier (Nginx) and Internal ALB isolate frontend static delivery from backend API compute (Node.js/Python).
+        </p>
+      </div>
+
+      <!-- 7-Layer Controls Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 bg-slate-950/70 border border-slate-800 rounded-xl p-4 mb-6">
+        <div>
+          <label for="s2_palb" class="block text-[10px] font-semibold text-slate-400 mb-1">1. Public ALB SG</label>
+          <select id="s2_palb" onchange="updateSlide2()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-[11px] rounded-lg px-2 py-2">
+            <option value="allow">Allow 443</option>
+            <option value="block">Block All</option>
+          </select>
+        </div>
+        <div>
+          <label for="s2_web" class="block text-[10px] font-semibold text-slate-400 mb-1">2. Web SG [Nginx]</label>
+          <select id="s2_web" onchange="updateSlide2()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-[11px] rounded-lg px-2 py-2">
+            <option value="allow">From Public ALB</option>
+            <option value="open">0.0.0.0/0 (Private)</option>
+            <option value="block">Block All</option>
+          </select>
+        </div>
+        <div>
+          <label for="s2_ialb" class="block text-[10px] font-semibold text-slate-400 mb-1">3. Internal ALB SG</label>
+          <select id="s2_ialb" onchange="updateSlide2()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-[11px] rounded-lg px-2 py-2">
+            <option value="allow">From Web SG</option>
+            <option value="open">0.0.0.0/0 (Private)</option>
+            <option value="block">Block All</option>
+          </select>
+        </div>
+        <div>
+          <label for="s2_app" class="block text-[10px] font-semibold text-slate-400 mb-1">4. App SG [Node/Py]</label>
+          <select id="s2_app" onchange="updateSlide2()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-[11px] rounded-lg px-2 py-2">
+            <option value="allow">From Internal ALB</option>
+            <option value="open">0.0.0.0/0 (Private)</option>
+            <option value="block">Block All</option>
+          </select>
+        </div>
+        <div>
+          <label for="s2_redis" class="block text-[10px] font-semibold text-slate-400 mb-1">5. Redis SG (6379)</label>
+          <select id="s2_redis" onchange="updateSlide2()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-[11px] rounded-lg px-2 py-2">
+            <option value="allow">From App SG</option>
+            <option value="open">0.0.0.0/0 (Private)</option>
+            <option value="block">Block All</option>
+          </select>
+        </div>
+        <div>
+          <label for="s2_proxy" class="block text-[10px] font-semibold text-slate-400 mb-1">6. RDS Proxy</label>
+          <select id="s2_proxy" onchange="updateSlide2()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-[11px] rounded-lg px-2 py-2">
+            <option value="on">Enabled (Pool)</option>
+            <option value="off">Bypassed (Direct)</option>
+          </select>
+        </div>
+        <div>
+          <label for="s2_db" class="block text-[10px] font-semibold text-slate-400 mb-1">7. Database SG</label>
+          <select id="s2_db" onchange="updateSlide2()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-[11px] rounded-lg px-2 py-2">
+            <option value="allow">From Proxy/App SG</option>
+            <option value="open">0.0.0.0/0 (Private)</option>
+            <option value="block">Block All</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Flow Diagram -->
+      <div class="flow-scroll overflow-x-auto bg-slate-950 border border-slate-800 rounded-xl p-5">
+        <div class="flex items-center justify-between gap-1.5 min-w-[1060px]">
+          <div class="w-24 shrink-0 bg-slate-800/90 border-2 border-amber-500/70 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-amber-400">Internet</div>
+            <div class="text-xs font-bold text-white mt-0.5">Route 53</div>
+          </div>
+          <div id="s2_f1" class="flow-line flow-allow flex-1"></div>
+          <div class="w-28 shrink-0 bg-slate-800/90 border-2 border-amber-500/70 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-amber-400">Public</div>
+            <div class="text-xs font-bold text-white mt-0.5">Public ALB</div>
+            <div class="text-[9px] text-slate-400 font-mono">alb-pub-sg</div>
+          </div>
+          <div id="s2_f2" class="flow-line flow-allow flex-1"></div>
+          <div class="w-32 shrink-0 bg-slate-800/90 border-2 border-slate-600 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-sky-400">AZ-a &amp; AZ-b</div>
+            <div class="text-xs font-bold text-white mt-0.5">Web ASG</div>
+            <div class="text-[9px] text-emerald-400">Nginx</div>
+            <div class="text-[9px] text-slate-400 font-mono">web-sg</div>
+          </div>
+          <div id="s2_f3" class="flow-line flow-allow flex-1"></div>
+          <div class="w-28 shrink-0 bg-slate-800/90 border-2 border-slate-600 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-sky-400">Private</div>
+            <div class="text-xs font-bold text-white mt-0.5">Internal ALB</div>
+            <div class="text-[9px] text-slate-400 font-mono">alb-int-sg</div>
+          </div>
+          <div id="s2_f4" class="flow-line flow-allow flex-1"></div>
+          <div class="w-32 shrink-0 bg-slate-800/90 border-2 border-slate-600 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-sky-400">AZ-a &amp; AZ-b</div>
+            <div class="text-xs font-bold text-white mt-0.5">App ASG</div>
+            <div class="text-[9px] text-emerald-400">Node.js / Python</div>
+            <div class="text-[9px] text-slate-400 font-mono">app-sg</div>
+          </div>
+          <div id="s2_f5" class="flow-line flow-allow flex-1"></div>
+          <div class="w-28 shrink-0 bg-slate-800/90 border-2 border-slate-600 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-rose-300">Cache</div>
+            <div class="text-xs font-bold text-white mt-0.5">Redis</div>
+            <div class="text-[9px] text-slate-400 font-mono">redis-sg : 6379</div>
+          </div>
+          <div id="s2_f6" class="flow-line flow-allow flex-1"></div>
+          <div id="s2_proxy_node" class="w-28 shrink-0 bg-slate-800/90 border-2 border-indigo-500/70 rounded-xl p-2.5 text-center transition-opacity">
+            <div class="text-[9px] font-bold uppercase text-indigo-400">Pooler</div>
+            <div class="text-xs font-bold text-white mt-0.5">RDS Proxy</div>
+            <div class="text-[9px] text-slate-400 font-mono">proxy-sg : 5432</div>
+          </div>
+          <div id="s2_f7" class="flow-line flow-allow flex-1"></div>
+          <div class="w-32 shrink-0 bg-slate-800/90 border-2 border-slate-600 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-sky-400">Private DB</div>
+            <div class="text-xs font-bold text-white mt-0.5">Multi-AZ RDS</div>
+            <div class="text-[9px] text-slate-400 font-mono">db-sg : 5432</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security Verdict Banner -->
+      <div id="s2_verdict" class="mt-5 p-4 rounded-xl border text-sm font-semibold flex items-center gap-3 bg-emerald-500/10 border-emerald-500/40 text-emerald-300">
+        <span>&#9989;</span>
+        <span>Zero Trust Enforced &mdash; Strict least-privilege Security Group chaining across all 7 layers.</span>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 3: WHY WE NEED REDIS CACHE & RDS PROXY
+         ============================================================ -->
+    <section class="slide-panel bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl" id="slide-2">
+      <div class="mb-6">
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2.5 py-0.5 rounded-full mb-1.5">
+          Slide 3 of 5
+        </span>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">
+          Why We Need Redis Cache &amp; Why We Need RDS Proxy
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+          They solve two completely different database bottlenecks: <strong class="text-slate-200">query volume</strong> vs. <strong class="text-slate-200">connection exhaustion</strong>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Redis Card -->
+        <div class="bg-slate-950 border border-rose-500/30 rounded-2xl p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-rose-300">1. Redis Cache (ElastiCache)</h3>
+            <span class="text-[10px] font-bold uppercase bg-rose-500/15 text-rose-300 border border-rose-500/30 px-2.5 py-1 rounded-full">
+              Port 6379
+            </span>
+          </div>
+          <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-xs font-bold uppercase text-emerald-400 mb-1">What It Does</div>
+              <p>Stores hot, frequently read data (user profiles, product catalogs, configs, sessions) in RAM for <strong>sub-2ms</strong> response times.</p>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-xs font-bold uppercase text-red-400 mb-1">Problem Without Redis</div>
+              <p>Every repeated read hits PostgreSQL/MySQL directly. During traffic spikes, DB CPU shoots to 100%, queries queue up, and API latency explodes.</p>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-xs font-bold uppercase text-sky-400 mb-1">When To Use It</div>
+              <p>Read-heavy workloads (e.g., 80%+ reads) where caching cuts database query volume by 75&ndash;90%.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- RDS Proxy Card -->
+        <div class="bg-slate-950 border border-indigo-500/30 rounded-2xl p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-indigo-300">2. RDS Proxy (Connection Pooler)</h3>
+            <span class="text-[10px] font-bold uppercase bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-full">
+              Port 5432
+            </span>
+          </div>
+          <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-xs font-bold uppercase text-emerald-400 mb-1">What It Does</div>
+              <p>Multiplexes and pools thousands of incoming App, Kubernetes, or Lambda connections into a small, safe number of persistent DB connections.</p>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-xs font-bold uppercase text-red-400 mb-1">Problem Without RDS Proxy</div>
+              <p>Auto Scaling out suddenly opens hundreds of connections at once, hitting <code class="text-amber-300 bg-slate-800 px-1.5 py-0.5 rounded text-xs">max_connections</code> and crashing the database for all users.</p>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-xs font-bold uppercase text-sky-400 mb-1">When To Use It</div>
+              <p>Auto Scaling Groups (EC2), Kubernetes Pods (EKS), and Serverless AWS Lambda workloads with bursty connection churn.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Production Takeaway Banner -->
+      <div class="mt-6 p-4 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-200 text-sm flex flex-col sm:flex-row sm:items-center gap-2">
+        <span class="font-extrabold uppercase text-xs tracking-wider bg-sky-500 text-slate-950 px-2.5 py-1 rounded-md shrink-0 w-fit">
+          Production Rule
+        </span>
+        <span>
+          <strong>Use both together:</strong> Redis cuts <em>query volume</em> by serving cache hits in &lt;2ms, and RDS Proxy safely pools the remaining <em>cache-miss connections</em> so the database never crashes during Auto Scaling bursts.
+        </span>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 4: 3-TIER SCALE-OUT / SCALE-IN + SNS ALERTS
+         ============================================================ -->
+    <section class="slide-panel bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl" id="slide-3">
+      <div class="mb-5">
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2.5 py-0.5 rounded-full mb-1.5">
+          Slide 4 of 5
+        </span>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">
+          3-Tier Scale-Out / Scale-In + CloudWatch SNS Email Alerts
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+          Simulate a traffic spike or off-peak drop to watch Auto Scaling, Redis caching, RDS Proxy pooling, and SNS notifications react.
+        </p>
+      </div>
+
+      <!-- Scenario Controls -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-950/70 border border-slate-800 rounded-xl p-4 mb-6">
+        <div>
+          <label for="s4_sc" class="block text-xs font-semibold text-slate-400 mb-1">Load Scenario</label>
+          <select id="s4_sc" onchange="updateSlide4()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="normal">Normal Load (1,000 req/s)</option>
+            <option value="peak" selected>Traffic Spike &mdash; Scale-Out (10,000 req/s)</option>
+            <option value="offpeak">Off-Peak &mdash; Scale-In (400 req/s)</option>
+          </select>
+        </div>
+        <div>
+          <label for="s4_sns" class="block text-xs font-semibold text-slate-400 mb-1">SNS Email Notifications</label>
+          <select id="s4_sns" onchange="updateSlide4()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="on" selected>Enabled (alerts-3tier-prod)</option>
+            <option value="off">Disabled</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Flow Diagram -->
+      <div class="flow-scroll overflow-x-auto bg-slate-950 border border-slate-800 rounded-xl p-6">
+        <div class="flex items-center justify-between gap-2 min-w-[920px]">
+          <div class="w-32 shrink-0 bg-slate-800/90 border-2 border-amber-500/70 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-amber-400">Traffic</div>
+            <div id="s4_rps" class="text-sm font-extrabold text-white mt-1">10,000 req/s</div>
+          </div>
+          <div id="s4_f1" class="flow-line flow-peak flex-1"></div>
+          <div class="w-32 shrink-0 bg-slate-800/90 border-2 border-amber-500/70 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-amber-400">Public ALB</div>
+            <div class="text-xs font-bold text-white mt-1">AZ-a &amp; AZ-b</div>
+          </div>
+          <div id="s4_f2" class="flow-line flow-peak flex-1"></div>
+          <div class="w-40 shrink-0 bg-slate-800/90 border-2 border-sky-500/70 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-sky-400">App Tier ASG</div>
+            <div id="s4_app" class="text-sm font-bold text-white mt-1">8 Nodes</div>
+            <div id="s4_app_sub" class="text-[11px] text-amber-400 font-semibold mt-0.5">CPU: 82% (Scaling Out)</div>
+          </div>
+          <div id="s4_f3" class="flow-line flow-allow flex-1"></div>
+          <div class="w-36 shrink-0 bg-slate-800/90 border-2 border-rose-500/50 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-rose-300">Redis Cache</div>
+            <div class="text-sm font-bold text-white mt-1">85% HIT Ratio</div>
+            <div id="s4_redis_sub" class="text-[10px] text-slate-300 mt-0.5">8,500 req/s absorbed</div>
+          </div>
+          <div id="s4_f4" class="flow-line flow-allow flex-1"></div>
+          <div class="w-36 shrink-0 bg-slate-800/90 border-2 border-indigo-500/60 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-indigo-400">RDS Proxy</div>
+            <div id="s4_proxy" class="text-sm font-bold text-white mt-1">800 &rarr; 40 Conns</div>
+            <div class="text-[10px] text-emerald-400 mt-0.5">Pooled safely</div>
+          </div>
+          <div id="s4_f5" class="flow-line flow-allow flex-1"></div>
+          <div class="w-36 shrink-0 bg-slate-800/90 border-2 border-emerald-500/60 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-emerald-400">Multi-AZ DB</div>
+            <div id="s4_db" class="text-sm font-bold text-white mt-1">CPU 30%</div>
+            <div id="s4_db_sub" class="text-[10px] text-emerald-400 mt-0.5">Healthy &amp; Protected</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CloudWatch -> SNS -> Email Bar -->
+      <div id="s4_sns_bar" class="mt-5 p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
+        <div>
+          <span class="font-bold text-amber-300">CloudWatch &rarr; Amazon SNS &rarr; Email:</span>
+          <span id="s4_sns_msg" class="text-slate-100 ml-1">ALARM: CPU &gt; 70% &mdash; App ASG scaled out (2 &rarr; 8 instances across AZ-a &amp; AZ-b).</span>
+        </div>
+        <span id="s4_sns_status" class="text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 w-fit shrink-0">
+          Delivered
+        </span>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 5: 4-TIER SCALE-OUT / SCALE-IN + SNS ALERTS
+         ============================================================ -->
+    <section class="slide-panel bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl" id="slide-4">
+      <div class="mb-5">
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2.5 py-0.5 rounded-full mb-1.5">
+          Slide 5 of 5
+        </span>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">
+          4-Tier Scale-Out / Scale-In + CloudWatch SNS Email Alerts
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+          Independent Auto Scaling for both <strong class="text-slate-200">Web Tier (Nginx)</strong> and <strong class="text-slate-200">App Tier (Node.js/Python)</strong> across AZ-a &amp; AZ-b.
+        </p>
+      </div>
+
+      <!-- Scenario Controls -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-950/70 border border-slate-800 rounded-xl p-4 mb-6">
+        <div>
+          <label for="s5_sc" class="block text-xs font-semibold text-slate-400 mb-1">Load Scenario</label>
+          <select id="s5_sc" onchange="updateSlide5()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="normal">Normal Load (1,000 req/s)</option>
+            <option value="peak" selected>Traffic Spike &mdash; Scale-Out (10,000 req/s)</option>
+            <option value="offpeak">Off-Peak &mdash; Scale-In (400 req/s)</option>
+          </select>
+        </div>
+        <div>
+          <label for="s5_sns" class="block text-xs font-semibold text-slate-400 mb-1">SNS Email Notifications</label>
+          <select id="s5_sns" onchange="updateSlide5()" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="on" selected>Enabled (alerts-4tier-prod)</option>
+            <option value="off">Disabled</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Flow Diagram -->
+      <div class="flow-scroll overflow-x-auto bg-slate-950 border border-slate-800 rounded-xl p-6">
+        <div class="flex items-center justify-between gap-1.5 min-w-[1040px]">
+          <div class="w-28 shrink-0 bg-slate-800/90 border-2 border-amber-500/70 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-amber-400">Traffic</div>
+            <div id="s5_rps" class="text-xs font-extrabold text-white mt-1">10,000 req/s</div>
+          </div>
+          <div id="s5_f1" class="flow-line flow-peak flex-1"></div>
+          <div class="w-32 shrink-0 bg-slate-800/90 border-2 border-sky-500/70 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-sky-400">Web ASG (Nginx)</div>
+            <div id="s5_web" class="text-xs font-bold text-white mt-1">6 Nodes</div>
+            <div id="s5_web_sub" class="text-[10px] text-amber-400">CPU 78%</div>
+          </div>
+          <div id="s5_f2" class="flow-line flow-peak flex-1"></div>
+          <div class="w-28 shrink-0 bg-slate-800/90 border-2 border-slate-600 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-sky-400">Private</div>
+            <div class="text-xs font-bold text-white mt-1">Internal ALB</div>
+          </div>
+          <div id="s5_f3" class="flow-line flow-peak flex-1"></div>
+          <div class="w-32 shrink-0 bg-slate-800/90 border-2 border-sky-500/70 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-sky-400">App ASG (API)</div>
+            <div id="s5_app" class="text-xs font-bold text-white mt-1">8 Nodes</div>
+            <div id="s5_app_sub" class="text-[10px] text-amber-400">CPU 84%</div>
+          </div>
+          <div id="s5_f4" class="flow-line flow-allow flex-1"></div>
+          <div class="w-32 shrink-0 bg-slate-800/90 border-2 border-rose-500/50 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-rose-300">Redis Cache</div>
+            <div class="text-xs font-bold text-white mt-1">85% HIT</div>
+            <div id="s5_redis_sub" class="text-[9px] text-slate-300">8,500 req/s</div>
+          </div>
+          <div id="s5_f5" class="flow-line flow-allow flex-1"></div>
+          <div class="w-32 shrink-0 bg-slate-800/90 border-2 border-indigo-500/60 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-indigo-400">RDS Proxy</div>
+            <div id="s5_proxy" class="text-xs font-bold text-white mt-1">800 &rarr; 40</div>
+            <div class="text-[9px] text-emerald-400">Conns pooled</div>
+          </div>
+          <div id="s5_f6" class="flow-line flow-allow flex-1"></div>
+          <div class="w-28 shrink-0 bg-slate-800/90 border-2 border-emerald-500/60 rounded-xl p-2.5 text-center">
+            <div class="text-[9px] font-bold uppercase text-emerald-400">RDS DB</div>
+            <div id="s5_db" class="text-xs font-bold text-white mt-1">CPU 32%</div>
+            <div id="s5_db_sub" class="text-[9px] text-emerald-400">Healthy</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CloudWatch -> SNS -> Email Bar -->
+      <div id="s5_sns_bar" class="mt-5 p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
+        <div>
+          <span class="font-bold text-amber-300">CloudWatch &rarr; Amazon SNS &rarr; Email:</span>
+          <span id="s5_sns_msg" class="text-slate-100 ml-1">ALARM: CPU &gt; 70% &mdash; Web (2 &rarr; 6 Nginx) &amp; App (2 &rarr; 8 API) scaled out across AZ-a &amp; AZ-b.</span>
+        </div>
+        <span id="s5_sns_status" class="text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 w-fit shrink-0">
+          Delivered
+        </span>
+      </div>
+    </section>
+
+    <!-- Bottom Previous / Next Controls -->
+    <div class="flex items-center justify-between mt-6">
+      <button id="prevBtn" onclick="stepSlide(-1)" disabled class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+        &larr; Previous Slide
+      </button>
+      <span id="slideCounter" class="text-xs font-semibold text-slate-400">Slide 1 of 5</span>
+      <button id="nextBtn" onclick="stepSlide(1)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500 text-slate-950 hover:bg-sky-400 disabled:opacity-40 disabled:cursor-not-allowed transition">
+        Next Slide &rarr;
+      </button>
+    </div>
+  </main>
+
+  <script>
+    let currentSlide = 0;
+    const totalSlides = 5;
+
+    // Navigate to specific slide
+    function goToSlide(index) {
+      currentSlide = Math.max(0, Math.min(totalSlides - 1, index));
+      document.querySelectorAll('.slide-panel').forEach((el, i) => {
+        el.classList.toggle('active', i === currentSlide);
+      });
+      document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+        if (i === currentSlide) {
+          btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-sky-500 bg-sky-500 text-slate-950';
+        } else {
+          btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700';
+        }
+      });
+      document.getElementById('prevBtn').disabled = currentSlide === 0;
+      document.getElementById('nextBtn').disabled = currentSlide === totalSlides - 1;
+      document.getElementById('slideCounter').textContent = `Slide ${currentSlide + 1} of ${totalSlides}`;
+    }
+
+    function stepSlide(delta) {
+      goToSlide(currentSlide + delta);
+    }
+
+    // Helper to style animated flow lines safely
+    function setFlow(id, mode) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = 'flow-line flex-1 flow-' + mode;
+    }
+
+    // Slide 1: 3-Tier Zero Trust Simulator
+    function updateSlide1() {
+      const alb = document.getElementById('s1_alb').value;
+      const app = document.getElementById('s1_app').value;
+      const red = document.getElementById('s1_redis').value;
+      const prx = document.getElementById('s1_proxy').value;
+      const db  = document.getElementById('s1_db').value;
+      const sub = document.getElementById('s1_sub').value;
+
+      const blockedAtAlb = alb === 'block';
+      const blockedAtApp = blockedAtAlb || app === 'block';
+      const blockedAtRed = blockedAtApp || red === 'block';
+      const blockedAtDb  = blockedAtRed || db === 'block';
+
+      setFlow('s1_f1', blockedAtAlb ? 'block' : 'allow');
+      setFlow('s1_f2', blockedAtApp ? 'block' : (app === 'open' ? 'open' : 'allow'));
+      setFlow('s1_f3', blockedAtRed ? 'block' : (red === 'open' ? 'open' : 'allow'));
+      setFlow('s1_f4', blockedAtRed ? 'block' : 'allow');
+      setFlow('s1_f5', blockedAtDb  ? 'block' : (db === 'open'  ? 'open' : 'allow'));
+
+      // RDS Proxy visual state
+      const proxyNode = document.getElementById('s1_proxy_node');
+      const proxySub  = document.getElementById('s1_proxy_sub');
+      proxyNode.style.opacity = prx === 'on' ? '1' : '0.45';
+      proxySub.textContent = prx === 'on' ? 'Pool Active' : 'Bypassed';
+      proxySub.className = prx === 'on' ? 'text-[10px] text-emerald-400 mt-0.5' : 'text-[10px] text-amber-400 mt-0.5';
+
+      // DB Subnet visual state
+      const dbNode  = document.getElementById('s1_db_node');
+      const dbBadge = document.getElementById('s1_db_badge');
+      if (sub === 'pub') {
+        dbNode.className = 'w-40 shrink-0 bg-slate-800/90 border-2 border-red-500 rounded-xl p-3 text-center';
+        dbBadge.className = 'text-[10px] font-bold uppercase text-red-400 mb-1';
+        dbBadge.textContent = 'Public Subnet';
+      } else {
+        dbNode.className = 'w-40 shrink-0 bg-slate-800/90 border-2 border-slate-600 rounded-xl p-3 text-center';
+        dbBadge.className = 'text-[10px] font-bold uppercase text-sky-400 mb-1';
+        dbBadge.textContent = 'Private Subnet';
+      }
+
+      // Verdict Banner
+      const v = document.getElementById('s1_verdict');
+      if (sub === 'pub' && db === 'open') {
+        v.className = 'mt-5 p-4 rounded-xl border text-sm font-semibold flex items-center gap-3 bg-red-500/15 border-red-500/60 text-red-300';
+        v.innerHTML = '<span>&#128680;</span><span>PUBLICLY EXPOSED (Critical Breach Risk) &mdash; Database is in a Public Subnet with 0.0.0.0/0 allowed!</span>';
+      } else if (alb === 'block' || app === 'block' || red === 'block' || db === 'block') {
+        v.className = 'mt-5 p-4 rounded-xl border text-sm font-semibold flex items-center gap-3 bg-red-500/10 border-red-500/40 text-red-300';
+        v.innerHTML = '<span>&#9940;</span><span>Traffic Blocked by Security Group &mdash; Request cannot reach the Database.</span>';
+      } else if (app === 'open' || red === 'open' || db === 'open') {
+        v.className = 'mt-5 p-4 rounded-xl border text-sm font-semibold flex items-center gap-3 bg-amber-500/10 border-amber-500/40 text-amber-300';
+        v.innerHTML = '<span>&#9888;&#65039;</span><span>Not Zero Trust Policy (Private Subnet &mdash; Lateral Blast Radius Risk) &mdash; Use least-privilege SG chaining instead of 0.0.0.0/0.</span>';
+      } else {
+        v.className = 'mt-5 p-4 rounded-xl border text-sm font-semibold flex items-center gap-3 bg-emerald-500/10 border-emerald-500/40 text-emerald-300';
+        v.innerHTML = '<span>&#9989;</span><span>Zero Trust Enforced &mdash; Least-privilege Security Group chaining is active across every tier.</span>';
+      }
+    }
+
+    // Slide 2: 4-Tier 7-SG Simulator
+    function updateSlide2() {
+      const p  = document.getElementById('s2_palb').value;
+      const w  = document.getElementById('s2_web').value;
+      const ia = document.getElementById('s2_ialb').value;
+      const a  = document.getElementById('s2_app').value;
+      const r  = document.getElementById('s2_redis').value;
+      const px = document.getElementById('s2_proxy').value;
+      const d  = document.getElementById('s2_db').value;
+
+      const b1 = p === 'block';
+      const b2 = b1 || w === 'block';
+      const b3 = b2 || ia === 'block';
+      const b4 = b3 || a === 'block';
+      const b5 = b4 || r === 'block';
+      const b6 = b5;
+      const b7 = b6 || d === 'block';
+
+      setFlow('s2_f1', b1 ? 'block' : 'allow');
+      setFlow('s2_f2', b2 ? 'block' : (w === 'open' ? 'open' : 'allow'));
+      setFlow('s2_f3', b3 ? 'block' : (ia === 'open' ? 'open' : 'allow'));
+      setFlow('s2_f4', b4 ? 'block' : (a === 'open' ? 'open' : 'allow'));
+      setFlow('s2_f5', b5 ? 'block' : (r === 'open' ? 'open' : 'allow'));
+      setFlow('s2_f6', b6 ? 'block' : 'allow');
+      setFlow('s2_f7', b7 ? 'block' : (d === 'open' ? 'open' : 'allow'));
+
+      document.getElementById('s2_proxy_node').style.opacity = px === 'on' ? '1' : '0.45';
+
+      const v = document.getElementById('s2_verdict');
+      if ([p, w, ia, a, r, d].includes('block')) {
+        v.className = 'mt-5 p-4 rounded-xl border text-sm font-semibold flex items-center gap-3 bg-red-500/10 border-red-500/40 text-red-300';
+        v.innerHTML = '<span>&#9940;</span><span>Traffic Blocked by Security Group &mdash; One or more of the 7 layers is denying traffic.</span>';
+      } else if ([w, ia, a, r, d].includes('open')) {
+        v.className = 'mt-5 p-4 rounded-xl border text-sm font-semibold flex items-center gap-3 bg-amber-500/10 border-amber-500/40 text-amber-300';
+        v.innerHTML = '<span>&#9888;&#65039;</span><span>Not Zero Trust Policy (Private Subnet &mdash; Lateral Blast Radius Risk) &mdash; Replace 0.0.0.0/0 with previous-tier Security Group IDs.</span>';
+      } else {
+        v.className = 'mt-5 p-4 rounded-xl border text-sm font-semibold flex items-center gap-3 bg-emerald-500/10 border-emerald-500/40 text-emerald-300';
+        v.innerHTML = '<span>&#9989;</span><span>Zero Trust Enforced &mdash; Strict least-privilege Security Group chaining across all 7 layers.</span>';
+      }
+    }
+
+    // Slide 4: 3-Tier Scaling + SNS
+    function updateSlide4() {
+      const sc  = document.getElementById('s4_sc').value;
+      const sns = document.getElementById('s4_sns').value === 'on';
+      const bar = document.getElementById('s4_sns_bar');
+      const msg = document.getElementById('s4_sns_msg');
+      const st  = document.getElementById('s4_sns_status');
+
+      if (sc === 'normal') {
+        document.getElementById('s4_rps').textContent = '1,000 req/s';
+        document.getElementById('s4_app').textContent = '2 Nodes';
+        document.getElementById('s4_app_sub').textContent = 'CPU: 35% (Steady)';
+        document.getElementById('s4_app_sub').className = 'text-[11px] text-emerald-400 font-semibold mt-0.5';
+        document.getElementById('s4_redis_sub').textContent = '850 req/s absorbed';
+        document.getElementById('s4_proxy').textContent = '120 → 15 Conns';
+        document.getElementById('s4_db').textContent = 'CPU 18%';
+        setFlow('s4_f1', 'allow'); setFlow('s4_f2', 'allow');
+        bar.className = 'mt-5 p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm';
+        msg.textContent = 'OK — Normal load. 2 App instances running comfortably across AZ-a & AZ-b.';
+        st.textContent = sns ? 'Delivered' : 'Disabled';
+        st.className = 'text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 w-fit shrink-0';
+      } else if (sc === 'peak') {
+        document.getElementById('s4_rps').textContent = '10,000 req/s';
+        document.getElementById('s4_app').textContent = '8 Nodes';
+        document.getElementById('s4_app_sub').textContent = 'CPU: 82% (Scaling Out)';
+        document.getElementById('s4_app_sub').className = 'text-[11px] text-amber-400 font-semibold mt-0.5';
+        document.getElementById('s4_redis_sub').textContent = '8,500 req/s absorbed';
+        document.getElementById('s4_proxy').textContent = '800 → 40 Conns';
+        document.getElementById('s4_db').textContent = 'CPU 30%';
+        setFlow('s4_f1', 'peak'); setFlow('s4_f2', 'peak');
+        bar.className = 'mt-5 p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm';
+        msg.textContent = 'ALARM: CPU > 70% — App ASG scaled out (2 → 8 instances across AZ-a & AZ-b).';
+        st.textContent = sns ? 'Delivered' : 'Disabled';
+        st.className = 'text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 w-fit shrink-0';
+      } else {
+        document.getElementById('s4_rps').textContent = '400 req/s';
+        document.getElementById('s4_app').textContent = 'Draining → 2';
+        document.getElementById('s4_app_sub').textContent = 'CPU: 14% (Scale-In)';
+        document.getElementById('s4_app_sub').className = 'text-[11px] text-sky-400 font-semibold mt-0.5';
+        document.getElementById('s4_redis_sub').textContent = '340 req/s absorbed';
+        document.getElementById('s4_proxy').textContent = '40 → 8 Conns';
+        document.getElementById('s4_db').textContent = 'CPU 10%';
+        setFlow('s4_f1', 'allow'); setFlow('s4_f2', 'allow');
+        bar.className = 'mt-5 p-4 rounded-xl border border-sky-500/40 bg-sky-500/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm';
+        msg.textContent = 'OK: Off-peak traffic — Connections drained gracefully; App ASG scaled back in to 2 instances.';
+        st.textContent = sns ? 'Delivered' : 'Disabled';
+        st.className = 'text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40 w-fit shrink-0';
+      }
+    }
+
+    // Slide 5: 4-Tier Scaling + SNS
+    function updateSlide5() {
+      const sc  = document.getElementById('s5_sc').value;
+      const sns = document.getElementById('s5_sns').value === 'on';
+      const bar = document.getElementById('s5_sns_bar');
+      const msg = document.getElementById('s5_sns_msg');
+      const st  = document.getElementById('s5_sns_status');
+
+      if (sc === 'normal') {
+        document.getElementById('s5_rps').textContent = '1,000 req/s';
+        document.getElementById('s5_web').textContent = '2 Nodes';
+        document.getElementById('s5_web_sub').textContent = 'CPU 28%';
+        document.getElementById('s5_app').textContent = '2 Nodes';
+        document.getElementById('s5_app_sub').textContent = 'CPU 34%';
+        document.getElementById('s5_redis_sub').textContent = '850 req/s';
+        document.getElementById('s5_proxy').textContent = '120 → 15';
+        document.getElementById('s5_db').textContent = 'CPU 16%';
+        setFlow('s5_f1', 'allow'); setFlow('s5_f2', 'allow'); setFlow('s5_f3', 'allow');
+        bar.className = 'mt-5 p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm';
+        msg.textContent = 'OK — Steady state. Web (2 Nginx) and App (2 API) instances healthy across AZ-a & AZ-b.';
+        st.textContent = sns ? 'Delivered' : 'Disabled';
+        st.className = 'text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 w-fit shrink-0';
+      } else if (sc === 'peak') {
+        document.getElementById('s5_rps').textContent = '10,000 req/s';
+        document.getElementById('s5_web').textContent = '6 Nodes';
+        document.getElementById('s5_web_sub').textContent = 'CPU 78%';
+        document.getElementById('s5_app').textContent = '8 Nodes';
+        document.getElementById('s5_app_sub').textContent = 'CPU 84%';
+        document.getElementById('s5_redis_sub').textContent = '8,500 req/s';
+        document.getElementById('s5_proxy').textContent = '800 → 40';
+        document.getElementById('s5_db').textContent = 'CPU 32%';
+        setFlow('s5_f1', 'peak'); setFlow('s5_f2', 'peak'); setFlow('s5_f3', 'peak');
+        bar.className = 'mt-5 p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm';
+        msg.textContent = 'ALARM: CPU > 70% — Web (2 → 6 Nginx) & App (2 → 8 API) scaled out across AZ-a & AZ-b.';
+        st.textContent = sns ? 'Delivered' : 'Disabled';
+        st.className = 'text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 w-fit shrink-0';
+      } else {
+        document.getElementById('s5_rps').textContent = '400 req/s';
+        document.getElementById('s5_web').textContent = 'Draining → 2';
+        document.getElementById('s5_web_sub').textContent = 'CPU 12%';
+        document.getElementById('s5_app').textContent = 'Draining → 2';
+        document.getElementById('s5_app_sub').textContent = 'CPU 15%';
+        document.getElementById('s5_redis_sub').textContent = '340 req/s';
+        document.getElementById('s5_proxy').textContent = '40 → 8';
+        document.getElementById('s5_db').textContent = 'CPU 9%';
+        setFlow('s5_f1', 'allow'); setFlow('s5_f2', 'allow'); setFlow('s5_f3', 'allow');
+        bar.className = 'mt-5 p-4 rounded-xl border border-sky-500/40 bg-sky-500/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm';
+        msg.textContent = 'OK: Scale-In complete — Web & App tiers drained connections and returned to 2 instances each.';
+        st.textContent = sns ? 'Delivered' : 'Disabled';
+        st.className = 'text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40 w-fit shrink-0';
+      }
+    }
+  </script>
+</body>
+</html>
